@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CREDITOMIGO - Control Personal</title>
+<style>
+body{font-family:Arial, sans-serif;margin:0;background:#ffffff;color:#000}
+header{background:#16A34A;color:#fff;padding:15px;text-align:center;font-size:22px;font-weight:bold}
+.container{padding:15px;max-width:600px;margin:auto}
+input,select,button{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #ccc;font-size:14px}
+button{background:#16A34A;color:#fff;border:none;font-weight:bold}
+button:hover{opacity:0.9}
+.card{border:1px solid #ddd;border-radius:10px;padding:10px;margin-top:10px}
+.small{font-size:13px;color:#555}
+.totalBox{background:#f0fdf4;border:1px solid #16A34A;border-radius:10px;padding:10px;margin-top:10px}
+</style>
+</head>
+<body>
+<header>CREDITOMIGO</header>
+<div class="container">
+
+<h3>Nuevo Préstamo</h3>
+<input type="text" id="nombre" placeholder="Nombre del cliente">
+<input type="number" id="monto" placeholder="Monto (500 - 10000)">
+<select id="tipo">
+<option value="15">15 días - 15%</option>
+<option value="30">Mensual - 25%</option>
+</select>
+<button onclick="agregarPrestamo()">Guardar Préstamo</button>
+
+<div class="totalBox" id="resumen"></div>
+
+<h3>Lista de Préstamos</h3>
+<div id="lista"></div>
+
+</div>
+
+<script>
+let prestamos = JSON.parse(localStorage.getItem('prestamos')) || [];
+
+function guardarLocal(){
+localStorage.setItem('prestamos', JSON.stringify(prestamos));
+}
+
+function calcularTotal(monto, tipo){
+let interes = tipo == 15 ? 0.15 : 0.25;
+return monto + (monto * interes);
+}
+
+function agregarPrestamo(){
+let nombre = document.getElementById('nombre').value;
+let monto = parseFloat(document.getElementById('monto').value);
+let tipo = document.getElementById('tipo').value;
+
+if(!nombre || monto < 500 || monto > 10000){
+alert("Verifica los datos");
+return;
+}
+
+let total = calcularTotal(monto, tipo);
+
+prestamos.push({
+nombre,
+monto,
+tipo,
+total,
+pagado:0
+});
+
+guardarLocal();
+document.getElementById('nombre').value="";
+document.getElementById('monto').value="";
+mostrarPrestamos();
+}
+
+function registrarPago(index){
+let cantidad = prompt("¿Cuánto pagó?");
+cantidad = parseFloat(cantidad);
+if(!cantidad || cantidad <= 0) return;
+prestamos[index].pagado += cantidad;
+guardarLocal();
+mostrarPrestamos();
+}
+
+function eliminarPrestamo(index){
+if(confirm("¿Eliminar préstamo?")){
+prestamos.splice(index,1);
+guardarLocal();
+mostrarPrestamos();
+}
+}
+
+function mostrarPrestamos(){
+let lista = document.getElementById('lista');
+lista.innerHTML="";
+let totalPrestado = 0;
+let totalPendiente = 0;
+
+prestamos.forEach((p,index)=>{
+let saldo = p.total - p.pagado;
+totalPrestado += p.monto;
+totalPendiente += saldo;
+
+lista.innerHTML += `
+<div class="card">
+<strong>${p.nombre}</strong><br>
+<span class="small">Monto: $${p.monto}</span><br>
+<span class="small">Total a cobrar: $${p.total.toFixed(2)}</span><br>
+<span class="small">Pagado: $${p.pagado.toFixed(2)}</span><br>
+<span class="small">Saldo: $${saldo.toFixed(2)}</span><br><br>
+<button onclick="registrarPago(${index})">Registrar Pago</button>
+<button onclick="eliminarPrestamo(${index})" style="background:#000;margin-top:5px">Eliminar</button>
+</div>
+`;
+});
+
+let resumen = document.getElementById('resumen');
+resumen.innerHTML = `
+<strong>Total prestado:</strong> $${totalPrestado.toFixed(2)}<br>
+<strong>Total pendiente por cobrar:</strong> $${totalPendiente.toFixed(2)}
+`;
+}
+
+mostrarPrestamos();
+</script>
+
+</body>
+</html>
